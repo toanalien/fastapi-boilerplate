@@ -52,6 +52,13 @@ app/
   │   │   └── plugin.py
   │   ├── analytics/      # Demo plugin: items count from DB
   │   │   └── plugin.py
+  │   ├── auth/           # JWT Auth plugin (RS256)
+  │   │   ├── plugin.py
+  │   │   ├── routes.py
+  │   │   ├── middleware.py
+  │   │   ├── services.py
+  │   │   ├── schemas.py
+  │   │   └── config.py
   │   └── items/          # Full plugin example (CRUD, services, middleware)
   ├── config.py       # Read env via python-dotenv
   ├── db.py           # Engine, Session, connectivity checks, table creation
@@ -83,6 +90,9 @@ README.md
 - `POST /plugins/stop/{name}` stop plugin
 - `GET /plugins/hello/` endpoint from `hello` plugin
 - `GET /plugins/analytics/count` count Items from DB via `analytics` plugin
+- `POST /plugins/auth/login` obtain JWT tokens
+- `POST /plugins/auth/refresh` rotate refresh token, get new access token
+- `GET /plugins/auth/protected/ping` protected demo route via Auth middleware
 
 ## Quality & Notes
 - Basic PEP 8 compliance.
@@ -331,6 +341,8 @@ class MyMiddleware:
 ### Integrate and Enable Plugin
 
 - `.env`: `PLUGINS_ENABLED=hello,analytics,myplugin`
+  - To enable Auth plugin: `PLUGINS_ENABLED=auth` and configure RSA keys.
+  - See `docs/auth.md` for detailed configuration and usage.
 - Rebuild: `docker compose up --build`
 - Test: `docker compose run --rm api pytest -q`
 - Docs: open `http://localhost:8001/docs` to verify endpoints.
