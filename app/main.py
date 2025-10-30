@@ -13,7 +13,13 @@ from fastapi import APIRouter
 
 app = FastAPI(title="FastAPI + PostgreSQL (Docker)")
 logger = logging.getLogger("uvicorn")
-plugin_manager: PluginManager | None = None
+# Initialize plugin manager early so middleware can be registered before app startup.
+plugin_manager: PluginManager = PluginManager(app)
+plugin_manager.register_core_services()
+for name in PLUGINS_ENABLED:
+    # Pre-load plugins so that any declared middlewares are added before startup.
+    # Plugin start is deferred to the startup event below.
+    plugin_manager.load(name)
 
 
 @app.on_event("startup")
@@ -22,14 +28,10 @@ def on_startup():
         init_db()
         check_db_connection()
         logger.info("Database connection established.")
-        # Initialize plugin manager
-        global plugin_manager
-        plugin_manager = PluginManager(app)
-        plugin_manager.register_core_services()
-        # Load plugins from environment configuration
+        # Start already loaded plugins (deferred until DB is ready)
         for name in PLUGINS_ENABLED:
-            state = plugin_manager.load(name)
-            if state.status == "loaded":
+            st = plugin_manager.states.get(name)
+            if st and st.status == "loaded":
                 plugin_manager.start(name)
         logger.info("Plugins initialized: %s", PLUGINS_ENABLED)
     except Exception:

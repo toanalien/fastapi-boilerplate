@@ -19,9 +19,8 @@ class Plugin(ModuleInterface):
         self._services = {}
 
     def init(self, app, registry: ServiceRegistry) -> None:
-        # Ensure plugin models are imported and tables created if missing
+        # Ensure plugin models are imported so SQLAlchemy metadata is aware
         from . import models  # noqa: F401
-        Base.metadata.create_all(bind=engine)
 
         # Get DB dependency from registry
         self._db_dep = registry.get_service("db_session_dep")
@@ -34,7 +33,8 @@ class Plugin(ModuleInterface):
         }
 
     def start(self) -> None:
-        pass
+        # Create tables once the application has started and DB is ready
+        Base.metadata.create_all(bind=engine)
 
     def stop(self) -> None:
         pass
